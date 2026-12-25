@@ -1,0 +1,74 @@
+<div class="page-content">
+  <div class="page-actions">
+    <div>
+      <h3>Dashboard</h3>
+      <p>Financial overview · {{ periodService.label() }}</p>
+    </div>
+    <div class="table-tools period-tools">
+      <select [ngModel]="period().month ?? ''" (ngModelChange)="onMonth($event)" aria-label="Month">
+        <option value="">Any month</option>
+        @for (m of monthNames; track $index) { <option [ngValue]="$index + 1">{{ m }}</option> }
+      </select>
+      <app-year-select [value]="period().year" (valueChange)="onYear($event)" ariaLabel="Year" />
+      <button type="button" class="outline-btn" (click)="periodService.reset()">All time</button>
+    </div>
+  </div>
+  @if (error) { <div class="alert-error">{{ error }} <button type="button" (click)="load()">Retry</button></div> }
+  @if (loading) { <div class="loading-panel">Loading your financial data…</div> }
+  @if (!loading && summary) {
+    <div class="stats-grid">
+      <article class="stat-card featured"><span class="stat-symbol">▣</span><small>Total balance</small><strong>{{ summary.totalBalance | egp }}</strong><em>All-time income minus expenses</em></article>
+      <article class="stat-card"><span class="stat-symbol">↑</span><small>Monthly income</small><strong>{{ summary.monthlyIncome | egp }}</strong><em>This reporting period</em></article>
+      <article class="stat-card"><span class="stat-symbol">↓</span><small>Monthly expenses</small><strong>{{ summary.monthlyExpenses | egp }}</strong><em>This reporting period</em></article>
+      <article class="stat-card"><span class="stat-symbol">◎</span><small>Net savings</small><strong>{{ summary.netSavings | egp }}</strong><em>Current cash flow</em></article>
+    </div>
+    <div class="dashboard-grid">
+      <section class="panel trend-panel">
+        <div class="panel-head">
+          <div><h3>Monthly trend</h3><p>Income versus expenses</p></div>
+          <div class="chart-legend"><span><i class="green-dot"></i>Income</span><span><i class="dark-dot"></i>Expenses</span></div>
+        </div>
+        <div class="chart-box"><canvas #trendCanvas></canvas></div>
+      </section>
+      <section class="panel spending-panel">
+        <div class="panel-head"><div><h3>Spending by category</h3><p>Expense distribution</p></div></div>
+        <div class="chart-box" style="height:180px"><canvas #spendCanvas></canvas></div>
+        <div class="category-legend">
+          @for (b of budgets; track b.id) { <span><i></i>{{ b.category }} <b>{{ b.spent | egp }}</b></span> }
+          @if (!budgets.length) { <p class="muted">Create budgets to see category breakdown.</p> }
+        </div>
+      </section>
+      <section class="panel transactions-panel">
+        <div class="panel-head"><div><h3>Recent transactions</h3><p>Latest account activity</p></div><a class="text-btn" routerLink="/expenses">View expenses</a></div>
+        @for (e of recent; track e.kind + e.id) {
+          <div class="transaction-row">
+            <span class="transaction-avatar">{{ e.name.slice(0,1).toUpperCase() }}</span>
+            <div><b>{{ e.name }}</b><small>{{ e.category }} · {{ e.date | date:'mediumDate' }}</small></div>
+            <strong [class.negative]="e.kind==='expense'" [class.positive]="e.kind==='income'">{{ e.kind==='income' ? '+' : '−' }}{{ e.amount | egp }}</strong>
+          </div>
+        }
+        @if (!recent.length) { <p class="empty-state">No transactions yet. Add your first income or expense.</p> }
+      </section>
+      <section class="panel budget-overview">
+        <div class="panel-head"><div><h3>Budget overview</h3><p>{{ budgets.length }} active categories</p></div><a class="text-btn" routerLink="/budgets">View all</a></div>
+        @for (b of budgets.slice(0,5); track b.id) {
+          <div class="budget-line">
+            <div><b>{{ b.category }}</b><small>{{ b.spent | egp }} of {{ b.limit | egp }}</small></div>
+            <div class="progress"><span [style.width.%]="pct(b.spent, b.limit)"></span></div>
+          </div>
+        }
+        @if (!budgets.length) { <p class="empty-state">No budgets created yet.</p> }
+      </section>
+      <section class="panel goals-overview">
+        <div class="panel-head"><div><h3>Savings goals</h3><p>Keep moving toward your goals</p></div><a class="text-btn" routerLink="/goals">See goals</a></div>
+        @for (g of goals.slice(0,3); track g.id) {
+          <div class="goal-line">
+            <div><b>{{ g.name }}</b><small>{{ g.saved | egp }} / {{ g.target | egp }}</small></div>
+            <div class="progress green"><span [style.width.%]="pct(g.saved, g.target)"></span></div>
+          </div>
+        }
+        @if (!goals.length) { <p class="empty-state">Create a savings goal to get started.</p> }
+      </section>
+    </div>
+  }
+</div>
