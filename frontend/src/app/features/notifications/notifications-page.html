@@ -1,0 +1,25 @@
+<div class="page-content">
+  @if (error) { <div class="alert-error">{{ error }} <button type="button" (click)="load()">Retry</button></div> }
+  <section class="panel">
+    <div class="panel-head">
+      <div><h3>Notifications</h3><p>Budget, goal, and account alerts.</p></div>
+      <button class="outline-btn" type="button" (click)="markAll()" [disabled]="!hasUnread">Mark all as read</button>
+    </div>
+    @if (loading) { <div class="loading-panel">Loading notifications…</div> }
+    @if (!loading) {
+      @for (n of items; track n.id) {
+        <div class="notice-row" [class.unread]="!n.isRead">
+          <button type="button" (click)="mark(n)" style="display:flex;gap:13px;align-items:center;flex:1;border:0;background:transparent;text-align:left">
+            <span class="notice-symbol">♧</span>
+            <span><b>{{ n.title }}</b><small>{{ n.text }}</small><em>{{ n.createdAt | date:'medium' }}</em></span>
+            @if (!n.isRead) { <i></i> }
+          </button>
+          <button class="outline-btn" type="button" (click)="remove(n.id)">Delete</button>
+        </div>
+      } @empty {
+        <div class="empty-state">You’re all caught up. No notifications yet.</div>
+      }
+    }
+  </section>
+</div>
+@if (toast) { <div class="toast">✓ {{ toast }}</div> }

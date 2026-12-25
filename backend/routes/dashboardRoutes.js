@@ -1,0 +1,10 @@
+const express = require("express");
+const auth = require("../middleware/auth");
+const c = require("../controllers/dashboardController");
+const router = express.Router();
+router.use(auth);
+router.get("/summary", c.summary);
+router.get("/trends", c.trends);
+router.get("/spending-by-category", c.spending);
+router.get("/recent-transactions", c.recent);
+module.exports = router;

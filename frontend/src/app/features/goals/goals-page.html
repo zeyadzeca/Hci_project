@@ -1,0 +1,75 @@
+<div class="page-content">
+  <div class="page-actions">
+    <div><h3>Your savings goals</h3><p>Saved amounts come from recorded contributions.</p></div>
+    <button class="primary-btn" (click)="open()">＋ Create goal</button>
+  </div>
+  @if (error) { <div class="alert-error">{{ error }} <button type="button" (click)="load()">Retry</button> <button type="button" (click)="error=''">×</button></div> }
+  <div class="stats-grid three">
+    <article class="stat-card featured"><small>Total saved</small><strong>{{ totalSaved | egp }}</strong></article>
+    <article class="stat-card"><small>Combined target</small><strong>{{ totalTarget | egp }}</strong></article>
+    <article class="stat-card"><small>Active goals</small><strong>{{ goals.length }}</strong></article>
+  </div>
+  <div class="goal-cards">
+    @for (g of goals; track g.id) {
+      <article class="panel goal-card">
+        <div class="goal-banner"><span>◎</span>
+          <div class="row-actions">
+            <button (click)="open(g)">Edit</button>
+            <button (click)="remove(g.id)">Delete</button>
+          </div>
+        </div>
+        <h3>{{ g.name }}</h3>
+        <p>{{ g.status }} · Deadline · {{ g.deadline | date:'mediumDate' }}</p>
+        <strong>{{ g.saved | egp }} <small>of {{ g.target | egp }}</small></strong>
+        <div class="progress green"><span [style.width.%]="pct(g)"></span></div>
+        <div class="goal-bottom">
+          <b>{{ pct(g) | number:'1.0-0' }}% complete</b>
+          <div class="row-actions">
+            <button (click)="showHistory(g)">History</button>
+            <button class="outline-btn" (click)="openContribute(g)">＋ Contribute</button>
+          </div>
+        </div>
+      </article>
+    } @empty {
+      <div class="panel empty-state">No savings goals yet. Create your first goal.</div>
+    }
+  </div>
+</div>
+@if (modal) {
+  <div class="modal-backdrop" (click)="modal=false">
+    <section class="modal-card" (click)="$event.stopPropagation()">
+      <div class="panel-head"><div><h3>{{ editing ? 'Edit' : 'Create' }} goal</h3></div><button class="close-btn" (click)="modal=false">×</button></div>
+      <form [formGroup]="form">
+        <label>Goal name<input formControlName="name" /></label>
+        <label>Target amount (EGP)<input type="number" min="0.01" formControlName="target" /></label>
+        <label>Deadline<input type="date" formControlName="deadline" /></label>
+        <label>Notes<textarea formControlName="description"></textarea></label>
+      </form>
+      <div class="modal-actions"><button class="outline-btn" (click)="modal=false">Cancel</button><button class="primary-btn" (click)="save()" [disabled]="busy">Save</button></div>
+    </section>
+  </div>
+}
+@if (contributeOpen && active) {
+  <div class="modal-backdrop" (click)="contributeOpen=false">
+    <section class="modal-card" (click)="$event.stopPropagation()">
+      <div class="panel-head"><div><h3>Contribute to {{ active.name }}</h3><p>Remaining {{ (active.target - active.saved) | egp }}</p></div><button class="close-btn" (click)="contributeOpen=false">×</button></div>
+      <form [formGroup]="contrib">
+        <label>Amount (EGP)<input type="number" min="0.01" formControlName="amount" /></label>
+        <label>Date<input type="date" formControlName="date" /></label>
+        <label>Note<textarea formControlName="note"></textarea></label>
+      </form>
+      <div class="modal-actions"><button class="outline-btn" (click)="contributeOpen=false">Cancel</button><button class="primary-btn" (click)="saveContribute()" [disabled]="busy">Save</button></div>
+    </section>
+  </div>
+}
+@if (historyOpen && active) {
+  <div class="modal-backdrop" (click)="historyOpen=false">
+    <section class="modal-card" (click)="$event.stopPropagation()">
+      <div class="panel-head"><div><h3>{{ active.name }} contributions</h3><p>All contributions · newest first</p></div><button class="close-btn" (click)="historyOpen=false">×</button></div>
+      <div class="contrib-list">
+        @for (h of history; track h.id) { <div>{{ h.date | date:'mediumDate' }} · {{ h.amount | egp }} <small>{{ h.note }}</small></div> }
+        @if (!history.length) { <p class="empty-state">No contributions yet.</p> }
+      </div>
+    </section>
+  </div>
+}

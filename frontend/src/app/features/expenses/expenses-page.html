@@ -1,0 +1,224 @@
+<div class="page-content">
+  <div class="page-actions">
+    <div>
+      <h3>Expenses</h3>
+      <p>{{ hasFilters ? 'Filtered total' : 'Total spent' }}: {{ sum | egp }} · {{ total }} {{ total === 1 ? 'expense' : 'expenses' }}</p>
+    </div>
+    <div class="action-group">
+      <button class="outline-btn" (click)="openCategories()">Categories</button>
+      <button class="primary-btn" (click)="openExpense()">＋ Add expense</button>
+    </div>
+  </div>
+
+  @if (error) { <div class="alert-error">{{ error }} <button (click)="error=''">×</button></div> }
+
+  <form class="table-tools" [formGroup]="filters" (submit)="$event.preventDefault(); applyFilters()">
+    <input formControlName="search" placeholder="Search by name or category…" aria-label="Search expenses" />
+    <select formControlName="category" aria-label="Filter by category">
+      <option value="">All categories</option>
+      @for (c of categories; track c.id) { <option [value]="c.name">{{ c.name }}</option> }
+    </select>
+    <input type="date" formControlName="from" aria-label="From date" />
+    <input type="date" formControlName="to" aria-label="To date" />
+    <select formControlName="sort" aria-label="Sort by">
+      <option value="date">Date</option><option value="amount">Amount</option><option value="name">Name</option>
+    </select>
+    <select formControlName="direction" aria-label="Sort direction">
+      <option value="DESC">Descending</option><option value="ASC">Ascending</option>
+    </select>
+    <button class="outline-btn" type="submit">Filter</button>
+    @if (hasFilters) { <button class="outline-btn" type="button" (click)="clearFilters()">Clear</button> }
+  </form>
+  <div class="presets">
+    <span>Quick range:</span>
+    <button type="button" class="text-btn" (click)="preset('month')">This month</button>
+    <button type="button" class="text-btn" (click)="preset('30days')">Last 30 days</button>
+    <button type="button" class="text-btn" (click)="preset('year')">This year</button>
+  </div>
+
+  <section class="panel data-table">
+    <div class="table-head"><span>Transaction</span><span>Category</span><span>Date</span><span>Amount</span><span>Actions</span></div>
+    @if (loading) { <div class="loading-panel">Loading expenses…</div> }
+    @for (e of items; track e.id) {
+      <div class="table-row">
+        <div class="record-name">
+          <i>{{ e.name.slice(0, 1).toUpperCase() }}</i>
+          <span><b>{{ e.name }}</b><small>{{ e.note || 'No note' }}{{ e.recurring ? ' · Recurring' : '' }}</small></span>
+        </div>
+        <span class="cat"><i class="dot" [style.background]="colorOf(e.category)"></i>{{ e.category }}</span>
+        <span>{{ e.date | date:'mediumDate' }}</span>
+        <strong class="negative">−{{ e.amount | egp }}</strong>
+        <div class="row-actions expense-actions"><button (click)="openExpense(e)">Edit</button><button (click)="removeExpense(e)">Delete</button>@if (!e.recurring) { <button class="add-recurring-btn" (click)="addToRecurring(e)">Add to recurring</button> } @else { <span class="recurring-badge">✓ Recurring</span> }</div>
+      </div>
+    } @empty {
+      @if (!loading) {
+        <div class="empty-state">{{ hasFilters ? 'No expenses match your filters.' : 'No expenses yet. Add your first expense.' }}</div>
+      }
+    }
+  </section>
+  <div class="pager">
+    <span>{{ total }} records</span>
+    <button class="outline-btn" [disabled]="page <= 1" (click)="goTo(page - 1)">Prev</button>
+    <button class="outline-btn" [disabled]="page * pageSize >= total" (click)="goTo(page + 1)">Next</button>
+  </div>
+
+  <div class="page-actions section-gap">
+    <div><h3>Recurring expenses</h3><p>Created automatically on each due date. Edits apply to future expenses only.</p></div>
+  </div>
+  <section class="panel data-table">
+    <div class="table-head recurring-grid"><span>Expense</span><span>Frequency</span><span>Next due</span><span>Amount</span><span>Actions</span></div>
+    @for (s of schedules; track s.id) {
+      <div class="table-row recurring-grid" [class.paused]="!s.active">
+        <div class="record-name">
+          <i>{{ s.name.slice(0, 1).toUpperCase() }}</i>
+          <span><b>{{ s.name }}</b><small>{{ s.category }}{{ s.endDate ? ' · ends ' + (s.endDate | date:'mediumDate') : '' }}</small></span>
+        </div>
+        <span>{{ s.frequency | titlecase }} · {{ s.active ? 'Active' : 'Paused' }}</span>
+        <span>{{ s.nextOccurrence | date:'mediumDate' }}</span>
+        <strong class="negative">−{{ s.amount | egp }}</strong>
+        <div class="row-actions">
+          <button (click)="openSchedule(s)">Edit</button>
+          <button (click)="toggleSchedule(s)">{{ s.active ? 'Pause' : 'Resume' }}</button>
+          
+        </div>
+      </div>
+    } @empty {
+      <div class="empty-state">No recurring expenses. Tick "Make this a recurring schedule" when adding an expense.</div>
+    }
+  </section>
+</div>
+
+<!-- ============ add / edit expense ============ -->
+@if (expenseModal) {
+  <div class="modal-backdrop" (click)="expenseModal=false">
+    <section class="modal-card" (click)="$event.stopPropagation()">
+      <div class="panel-head">
+        <div><h3>{{ editing ? 'Edit' : 'Add' }} expense</h3><p>Amounts are stored as EGP.</p></div>
+        <button class="close-btn" (click)="expenseModal=false">×</button>
+      </div>
+      @if (modalError) { <div class="alert-error">{{ modalError }}</div> }
+      <form [formGroup]="form">
+        <label>Name<input formControlName="name" maxlength="150" />
+          @if (form.controls.name.touched && form.controls.name.invalid) { <span class="field-error">Enter a name of up to 150 characters.</span> }
+        </label>
+        <label>Category
+          <select formControlName="category">
+            @for (c of categories; track c.id) { <option [value]="c.name">{{ c.name }}</option> }
+          </select>
+          @if (form.controls.category.touched && form.controls.category.invalid) { <span class="field-error">Choose a category.</span> }
+        </label>
+        <label>Amount (EGP)<input type="number" min="0.01" step="0.01" formControlName="amount" />
+          @if (form.controls.amount.touched && form.controls.amount.invalid) {
+            <span class="field-error">{{ form.controls.amount.hasError('pattern') ? 'Use at most two decimal places.' : 'Enter an amount greater than zero.' }}</span>
+          }
+        </label>
+        <label>{{ form.controls.recurring.value ? 'Start date' : 'Date' }}<input type="date" formControlName="date" />
+          @if (form.controls.date.touched && form.controls.date.invalid) { <span class="field-error">Choose a date.</span> }
+        </label>
+        <label>Note<textarea formControlName="note" maxlength="1000"></textarea></label>
+        @if (!editing) {
+          <label class="check-row"><input type="checkbox" formControlName="recurring" /> Make this a recurring schedule</label>
+          @if (form.controls.recurring.value) {
+            <label>Repeats
+              <select formControlName="frequency">
+                <option value="DAILY">Daily</option>
+                <option value="WEEKLY">Weekly</option>
+                <option value="MONTHLY">Monthly</option>
+                <option value="YEARLY">Yearly</option>
+              </select>
+            </label>
+            <label>Optional end date<input type="date" formControlName="endDate" [min]="form.controls.date.value" /></label>
+          }
+        }
+      </form>
+      <div class="modal-actions">
+        <button class="outline-btn" (click)="expenseModal=false">Cancel</button>
+        <button class="primary-btn" (click)="saveExpense()" [disabled]="busy">{{ busy ? 'Saving…' : 'Save' }}</button>
+      </div>
+    </section>
+  </div>
+}
+
+<!-- ============ add expense to recurring ============ -->
+@if (recurringModal && recurringTarget) {
+  <div class="modal-backdrop" (click)="recurringModal=false">
+    <section class="modal-card" (click)="$event.stopPropagation()">
+      <div class="panel-head"><div><h3>Add to recurring</h3><p>{{ recurringTarget.name }} · {{ recurringTarget.amount | egp }}</p></div><button class="close-btn" type="button" (click)="recurringModal=false">×</button></div>
+      @if (modalError) { <div class="alert-error">{{ modalError }}</div> }
+      <form [formGroup]="recurringForm">
+        <label>Frequency
+          <select formControlName="frequency"><option value="DAILY">Daily</option><option value="WEEKLY">Weekly</option><option value="MONTHLY">Monthly</option><option value="YEARLY">Yearly</option></select>
+        </label>
+        <label>End date (optional)<input type="date" formControlName="endDate" [min]="recurringTarget.date" /></label>
+      </form>
+      <div class="modal-actions"><button class="outline-btn" type="button" (click)="recurringModal=false">Cancel</button><button class="primary-btn" type="button" (click)="saveRecurring()" [disabled]="busy">{{ busy ? 'Saving…' : 'Add schedule' }}</button></div>
+    </section>
+  </div>
+}
+
+<!-- ============ manage categories ============ -->
+@if (categoryModal) {
+  <div class="modal-backdrop" (click)="categoryModal=false">
+    <section class="modal-card" (click)="$event.stopPropagation()">
+      <div class="panel-head">
+        <div><h3>Expense categories</h3><p>Default categories are shared. You can add, rename and delete your own.</p></div>
+        <button class="close-btn" (click)="categoryModal=false">×</button>
+      </div>
+      @if (modalError) { <div class="alert-error">{{ modalError }}</div> }
+      <form class="cat-form" [formGroup]="categoryForm" (submit)="$event.preventDefault(); saveCategory()">
+        <input formControlName="name" maxlength="80" placeholder="Category name" aria-label="Category name" />
+        <input type="color" formControlName="color" aria-label="Category color" />
+        <button class="primary-btn" type="submit" [disabled]="busy">{{ editingCategory ? 'Save' : 'Add' }}</button>
+        @if (editingCategory) { <button class="outline-btn" type="button" (click)="cancelCategoryEdit()">Cancel</button> }
+      </form>
+      @if (categoryForm.controls.name.touched && categoryForm.controls.name.invalid) {
+        <span class="field-error">Enter a category name of up to 80 characters.</span>
+      }
+      <ul class="cat-list">
+        @for (c of categories; track c.id) {
+          <li>
+            <i class="dot" [style.background]="c.color || '#94a3b8'"></i>
+            <span class="cat-name">{{ c.name }}</span>
+            <small>{{ c.isSystem ? 'Default' : c.expenseCount + ' used' }}</small>
+            @if (!c.isSystem) {
+              <span class="row-actions"><button (click)="editCategory(c)">Rename</button><button (click)="removeCategory(c)">Delete</button></span>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  </div>
+}
+
+<!-- ============ edit recurring schedule ============ -->
+@if (scheduleModal) {
+  <div class="modal-backdrop" (click)="scheduleModal=false">
+    <section class="modal-card" (click)="$event.stopPropagation()">
+      <div class="panel-head">
+        <div><h3>Edit recurring expense</h3><p>Changes apply to future occurrences only.</p></div>
+        <button class="close-btn" (click)="scheduleModal=false">×</button>
+      </div>
+      @if (modalError) { <div class="alert-error">{{ modalError }}</div> }
+      <form [formGroup]="scheduleForm">
+        <label>Name<input formControlName="name" maxlength="150" />
+          @if (scheduleForm.controls.name.touched && scheduleForm.controls.name.invalid) { <span class="field-error">Enter a name of up to 150 characters.</span> }
+        </label>
+        <label>Category
+          <select formControlName="category">
+            @for (c of categories; track c.id) { <option [value]="c.name">{{ c.name }}</option> }
+          </select>
+        </label>
+        <label>Amount (EGP)<input type="number" min="0.01" step="0.01" formControlName="amount" />
+          @if (scheduleForm.controls.amount.touched && scheduleForm.controls.amount.invalid) { <span class="field-error">Enter an amount greater than zero with at most two decimals.</span> }
+        </label>
+        <label>End date (optional)<input type="date" formControlName="endDate" /></label>
+      </form>
+      <div class="modal-actions">
+        <button class="outline-btn" (click)="scheduleModal=false">Cancel</button>
+        <button class="primary-btn" (click)="saveSchedule()" [disabled]="busy">{{ busy ? 'Saving…' : 'Save' }}</button>
+      </div>
+    </section>
+  </div>
+}
+
+@if (toast) { <div class="toast">✓ {{ toast }}</div> }

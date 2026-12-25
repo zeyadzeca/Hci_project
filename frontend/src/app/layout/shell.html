@@ -1,0 +1,37 @@
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand-logo"><span class="logo-mark">↗</span><b>FINORA</b></div>
+    <nav>
+      @for (p of pages; track p.path) {
+        <a [routerLink]="p.path" routerLinkActive="active">
+          <span class="nav-icon">{{ p.icon }}</span>{{ p.label }}
+          @if (p.label === 'Notifications' && unread) { <i class="unread-dot"></i> }
+        </a>
+      }
+    </nav>
+    <div class="sidebar-bottom">
+      <button type="button" (click)="auth.logout()"><span class="nav-icon">⇥</span>Log out</button>
+      <div class="user-mini">
+        <span>{{ (auth.user?.name || 'F').slice(0, 1).toUpperCase() }}</span>
+        <div>
+          <b>{{ auth.user?.name || 'FINORA User' }}</b>
+          <small>Personal account</small>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <main class="workspace">
+    <header class="topbar">
+      <div>
+        <h2>FINORA</h2>
+        <p>Smarter money management in EGP</p>
+      </div>
+      <div class="top-actions">
+        <span class="date-chip">{{ periodService.label() }}</span>
+        <button class="avatar" routerLink="/settings">{{ (auth.user?.name || 'F').slice(0, 1).toUpperCase() }}</button>
+        <span class="profile-name">{{ auth.user?.name || 'Personal account' }}<small>Personal</small></span>
+      </div>
+    </header>
+    <router-outlet />
+  </main>
+</div>

@@ -1,0 +1,79 @@
+.action-group { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.presets {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: -4px 0 12px;
+  font-size: 12px;
+  color: #596274;
+}
+
+.section-gap { margin-top: 28px; }
+
+.cat { display: inline-flex; align-items: center; gap: 8px; }
+
+.dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.paused { opacity: 0.6; }
+
+.cat-form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+
+  input[type='text'], input:not([type]) { flex: 1; }
+  input[type='color'] { width: 42px; height: 38px; padding: 2px; flex: none; }
+}
+
+.cat-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  max-height: 320px;
+  overflow-y: auto;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid #eef1f6;
+  }
+  .cat-name { flex: 1; font-weight: 600; }
+  small { color: #7a8294; }
+}
+
+// The shared stylesheet only styles inputs inside .table-tools; lay out the full filter bar here.
+.table-tools {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 8px;
+
+  input[type='search'], input:not([type]) { flex: 1 1 220px; width: auto; }
+  input[type='date'] { width: auto; }
+  select {
+    border: 1px solid #e7eaf1;
+    border-radius: 9px;
+    padding: 11px 13px;
+    background: #fff;
+    color: #30394b;
+  }
+}
+
+// Three action buttons (Edit / Pause / Stop) need a wider last column
+.recurring-grid { grid-template-columns: 2fr 1.2fr 1fr 1fr 200px; }
+
+.modal-card .alert-error { margin: 0; }
+/* Keep all expense actions visible without clipping the final action. */
+.expense-actions { display:flex; flex-wrap:wrap; align-items:center; gap:6px; min-width:0; }
+.expense-actions button { white-space:nowrap; }
+.add-recurring-btn { border-color:#cbd8ff; color:#2855bd; }
+.recurring-badge { display:inline-flex; align-items:center; padding:7px 9px; border-radius:8px; background:#e8f7ef; color:#21845b; font-size:12px; font-weight:600; white-space:nowrap; }

@@ -1,0 +1,22 @@
+<div class="page-content settings-page">
+  @if (error) { <div class="alert-error page-error">{{ error }} <button type="button" (click)="load()">Retry</button></div> }
+  @if (loading) { <div class="loading-panel">Loading settings…</div> }
+  <section class="panel settings-card">
+    <div class="panel-head"><div><h3>Profile information</h3><p>Update your personal details and preferences.</p></div></div>
+    <form [formGroup]="profile">
+      <label>Full name<input formControlName="name" /></label>
+      <label>Email address<input formControlName="email" /></label>
+      <label class="check-label"><input type="checkbox" formControlName="notificationsEnabled" /> Enable notifications</label>
+    </form>
+    <button class="primary-btn" [disabled]="busy || loading" (click)="saveProfile()">{{ busy ? 'Saving…' : 'Save changes' }}</button>
+  </section>
+  <section class="panel settings-card" style="margin-top:16px">
+    <div class="panel-head"><div><h3>Change password</h3><p>Use at least 8 characters.</p></div></div>
+    <form [formGroup]="password">
+      <label>Current password<input type="password" formControlName="currentPassword" /></label>
+      <label>New password<input type="password" formControlName="newPassword" /></label>
+    </form>
+    <button class="primary-btn" (click)="savePassword()">Update password</button>
+  </section>
+</div>
+@if (toast) { <div class="toast">✓ {{ toast }}</div> }

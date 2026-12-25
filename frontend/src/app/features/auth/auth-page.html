@@ -1,0 +1,76 @@
+<main class="auth-shell">
+  <aside class="auth-brand">
+    <div class="brand-logo"><span class="logo-mark">↗</span><b>FINORA</b></div>
+    <div class="brand-copy">
+      <small>SMARTER MONEY MANAGEMENT</small>
+      <h1>Make every pound<br>work for <em>you.</em></h1>
+      <p>Track spending, build better habits, and reach your financial goals with clarity.</p>
+      <blockquote>
+        “FINORA helps turn confusing numbers into a plan you can actually follow.”
+        <small>— Your personal finance companion</small>
+      </blockquote>
+    </div>
+    <footer>© 2026 FINORA · Your data stays private</footer>
+  </aside>
+  <section class="auth-main">
+    <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <small class="eyebrow">{{ mode === 'register' ? 'GET STARTED' : mode === 'forgot' ? 'ACCOUNT RECOVERY' : 'WELCOME BACK' }}</small>
+      <h2>{{ mode === 'register' ? 'Create your FINORA account' : mode === 'forgot' ? 'Reset your password' : 'Sign in to FINORA' }}</h2>
+      <p class="muted">
+        {{ mode === 'register' ? 'Start building better money habits today.' : mode === 'forgot' ? 'Enter the email on your account. Reset email is sent only when SMTP is configured.' : 'Enter your details to continue to your dashboard.' }}
+      </p>
+      @if (mode === 'register') {
+        <label for="reg-name">Full name
+          <input id="reg-name" formControlName="fullName" placeholder="Your full name" autocomplete="name" />
+        </label>
+      }
+      <label for="auth-email">Email address
+        <input id="auth-email" formControlName="email" type="email" placeholder="name@example.com" autocomplete="email" />
+      </label>
+      @if (form.controls.email.touched && form.controls.email.invalid) { <p class="field-error">Enter a valid email.</p> }
+      @if (mode !== 'forgot') {
+        <label for="auth-password">Password
+          <span class="password-wrap">
+            <input id="auth-password" formControlName="password" [type]="showPassword ? 'text' : 'password'" placeholder="At least 8 characters" [autocomplete]="mode === 'register' ? 'new-password' : 'current-password'" />
+            <button type="button" (click)="showPassword = !showPassword" [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'" [attr.aria-pressed]="showPassword">
+              @if (showPassword) {
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A9.8 9.8 0 0 1 12 5c7 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A16.6 16.6 0 0 0 2 12s3 7 10 7a9.9 9.9 0 0 0 4.4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+              } @else {
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+              }
+            </button>
+          </span>
+        </label>
+        @if (form.controls.password.touched && form.controls.password.invalid) { <p class="field-error">Password must be between 8 and 128 characters.</p> }
+      }
+      @if (mode === 'register') {
+        <label for="auth-confirm">Confirm password
+          <span class="password-wrap">
+            <input id="auth-confirm" formControlName="confirmPassword" [type]="showConfirm ? 'text' : 'password'" placeholder="Repeat password" autocomplete="new-password" />
+            <button type="button" (click)="showConfirm = !showConfirm" [attr.aria-label]="showConfirm ? 'Hide password' : 'Show password'" [attr.aria-pressed]="showConfirm">
+              @if (showConfirm) {
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A9.8 9.8 0 0 1 12 5c7 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A16.6 16.6 0 0 0 2 12s3 7 10 7a9.9 9.9 0 0 0 4.4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+              } @else {
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+              }
+            </button>
+          </span>
+        </label>
+        @if (passwordsMismatch) { <p class="field-error">Passwords do not match.</p> }
+      }
+      @if (error) { <p class="error-text" role="alert">{{ error }}</p> }
+      @if (info) { <p class="success-text" role="status">{{ info }}</p> }
+      <button class="primary-btn full" type="submit" [disabled]="loading">
+        @if (loading) { <span class="btn-spinner" aria-hidden="true"></span> }{{ loading ? 'Please wait…' : mode === 'register' ? 'Create account' : mode === 'forgot' ? 'Send reset instructions' : 'Sign in' }}
+      </button>
+      <div class="auth-switch">
+        @if (mode === 'login') {
+          <a routerLink="/forgot-password">Forgot password?</a>
+          · New to FINORA? <a routerLink="/register">Create an account</a>
+        } @else {
+          Already have an account? <a routerLink="/login">Sign in</a>
+        }
+      </div>
+    </form>
+  </section>
+</main>

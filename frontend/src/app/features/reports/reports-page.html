@@ -1,0 +1,87 @@
+<div class="page-content">
+  <div class="page-actions report-page-actions">
+    <div><h3>Financial reports</h3><p>Insights from your SQL Server records.</p></div>
+    <div class="report-filters">
+      <div class="report-period-controls">
+        <select [ngModel]="selectedMonth ?? ''" (ngModelChange)="onMonth($event)" aria-label="Month">
+          <option value="">Any month</option>
+          @for (m of monthNames; track $index) { <option [ngValue]="$index + 1">{{ m }}</option> }
+        </select>
+        <app-year-select [value]="selectedYear" (valueChange)="onYear($event)" ariaLabel="Year" />
+        <button class="outline-btn" type="button" (click)="clearPeriod()">All time</button>
+      </div>
+      <div class="report-date-controls">
+        <input type="date" [(ngModel)]="from" aria-label="From date" />
+        <input type="date" [(ngModel)]="to" aria-label="To date" />
+      </div>
+      <div class="report-action-controls">
+        <button class="outline-btn" type="button" (click)="apply()">Apply</button>
+        <button class="outline-btn" [disabled]="loading || !overview" (click)="exportCsv()">CSV</button>
+        <button class="outline-btn" [disabled]="loading || !overview" (click)="exportPdf()">PDF</button>
+        @if (customRange) { <button type="button" class="outline-btn" (click)="clearDateRange()">Clear date range</button> }
+      </div>
+    </div>
+  </div>
+  <p class="period-note">Reporting period: <b>{{ overview?.label || periodLabel }}</b>
+    @if (customRange) { <span class="warn">· custom date range is applied</span> }
+  </p>
+  @if (error) { <div class="alert-error">{{ error }} <button type="button" (click)="load()">Retry</button></div> }
+  @if (loading) { <div class="loading-panel">Loading reports…</div> }
+  @if (!loading && overview) {
+    <div class="stats-grid three">
+      <article class="stat-card featured"><small>Total income</small><strong>{{ overview.income | egp }}</strong></article>
+      <article class="stat-card"><small>Total expenses</small><strong>{{ overview.expenses | egp }}</strong></article>
+      <article class="stat-card"><small>Savings rate</small><strong>{{ overview.savingsRate | number:'1.0-1' }}%</strong></article>
+    </div>
+  }
+  <div class="reports-grid">
+    <section class="panel">
+      <div class="panel-head"><div><h3>Income vs expenses</h3><p>Selected range</p></div></div>
+      <div class="report-bars">
+        <div><span>Income</span><i><b [style.width.%]="overview?.income ? 100 : 0"></b></i><strong>{{ overview?.income | egp }}</strong></div>
+        <div><span>Expenses</span><i><b class="expense-bar" [style.width.%]="overview?.income ? ((overview.expenses / overview.income) * 100) : 0"></b></i><strong>{{ overview?.expenses | egp }}</strong></div>
+      </div>
+    </section>
+    <section class="panel">
+      <h3>Budget versus actual</h3>
+      <div class="report-scroll-list">
+      @for (b of budgets; track b.category) {
+        <div class="budget-line">
+          <div><b>{{ b.category }}</b><small>{{ b.spent | egp }} / {{ b.budget | egp }}</small></div>
+          <div class="progress"><span [style.width.%]="b.budget ? Math.min(100, b.spent / b.budget * 100) : 0"></span></div>
+        </div>
+      } @empty { <p class="empty-state">Create budgets to see variance.</p> }
+      </div>
+    </section>
+    <section class="panel">
+      <h3>Monthly cash flow</h3>
+      <div class="report-scroll-list">
+      @for (c of cash; track c.year + '-' + c.month) {
+        <div class="budget-line">
+          <div><b>{{ c.label }}</b><small>Net {{ c.net | egp }}</small></div>
+          <div class="progress"><span [style.width.%]="c.income ? Math.min(100, c.expenses / c.income * 100) : 0"></span></div>
+        </div>
+      }
+      </div>
+    </section>
+    <section class="panel">
+      <h3>Spending by category</h3>
+      <div class="report-scroll-list">
+      @for (c of cats; track c.category) {
+        <div class="budget-line"><div><b>{{ c.category }}</b><small>{{ c.amount | egp }}</small></div></div>
+      } @empty { <p class="empty-state">No expenses in this period.</p> }
+      </div>
+    </section>
+    <section class="panel">
+      <h3>Savings progress</h3>
+      <div class="report-scroll-list">
+      @for (s of savings; track s.name) {
+        <div class="goal-line">
+          <div><b>{{ s.name }}</b><small>{{ s.saved | egp }} / {{ s.target | egp }}</small></div>
+          <div class="progress green"><span [style.width.%]="s.progress"></span></div>
+        </div>
+      } @empty { <p class="empty-state">No goals yet.</p> }
+      </div>
+    </section>
+  </div>
+</div>

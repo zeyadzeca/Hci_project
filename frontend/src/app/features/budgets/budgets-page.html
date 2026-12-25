@@ -1,0 +1,57 @@
+<div class="page-content">
+  <div class="page-actions">
+    <div>
+      <h3>Category budgets</h3>
+      <p>Track and adjust your monthly spending limits.</p>
+    </div>
+    <div class="table-tools">
+      <select [ngModel]="selectedMonth ?? ''" (ngModelChange)="onMonth($event)" aria-label="Month">
+        <option value="">Any month</option>
+        @for (m of monthNames; track $index) { <option [ngValue]="$index + 1">{{ m }}</option> }
+      </select>
+      <app-year-select [value]="selectedYear" (valueChange)="onYear($event)" ariaLabel="Year" />
+      <button class="outline-btn" type="button" (click)="clearPeriod()">All time</button>
+      <button class="primary-btn" (click)="open()">＋ Add budget</button>
+    </div>
+  </div>
+  <p class="period-note">Reporting period: <b>{{ periodLabel }}</b></p>
+  @if (error) { <div class="alert-error">{{ error }} <button type="button" (click)="load()">Retry</button> <button type="button" (click)="error=''">×</button></div> }
+  <div class="stats-grid three">
+    <article class="stat-card featured"><small>Total budget allocation</small><strong>{{ totalBudget | egp }}</strong>
+    </article>
+    <article class="stat-card"><small>Total spent across periods</small><strong>{{ totalSpent | egp }}</strong></article>
+    <article class="stat-card"><small>Remaining</small><strong>{{ (totalBudget - totalSpent) | egp }}</strong></article>
+  </div>
+  <div class="budget-cards">
+    @for (b of budgets; track b.id) {
+    <article class="panel budget-card">
+      <div class="card-title-row">
+        <span class="category-letter">{{ b.category.slice(0,1) }}</span>
+        <div>
+          <h3>{{ b.category }}</h3><small [class.warn]="pct(b) >= 80">{{ pct(b) | number:'1.0-0' }}% used{{ pct(b) >=
+            100 ? ' · Over limit' : pct(b) >= 80 ? ' · Warning' : '' }}</small>
+        </div>
+        <div class="row-actions"><button (click)="open(b)">Edit</button><button (click)="remove(b.id)">Delete</button>
+        </div>
+      </div>
+      <strong>{{ b.spent | egp }} <small>of {{ b.limit | egp }}</small></strong>
+      <div class="progress"><span [style.width.%]="progressWidth(b)"></span></div>
+      <small>{{ (b.limit - b.spent) | egp }} remaining</small>
+    </article>
+    } @empty {
+    <div class="panel empty-state">No budgets yet. Add a monthly category budget.</div>
+    }
+  </div>
+</div>
+@if (modal) {
+  <div class="modal-backdrop" (click)="modal=false">
+    <section class="modal-card" (click)="$event.stopPropagation()">
+      <div class="panel-head"><div><h3>{{ editing ? 'Edit' : 'Add' }} budget</h3><p>One category per month · {{ editing ? 'existing period' : (monthNames[createPeriod.month - 1] + ' ' + createPeriod.year) }}</p></div><button class="close-btn" (click)="modal=false">×</button></div>
+      <form [formGroup]="form">
+        <label>Category<select formControlName="category">@for (c of categories; track c.id) { <option [value]="c.name">{{ c.name }}</option> }</select></label>
+        <label>Monthly limit (EGP)<input type="number" min="0.01" formControlName="limit" /></label>
+      </form>
+      <div class="modal-actions"><button class="outline-btn" (click)="modal=false">Cancel</button><button class="primary-btn" (click)="save()" [disabled]="busy">{{ busy ? 'Saving…' : 'Save' }}</button></div>
+    </section>
+  </div>
+}

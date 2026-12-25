@@ -1,0 +1,30 @@
+
+.report-scroll-list {
+  max-height: 300px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 6px;
+  overscroll-behavior: contain;
+}
+.report-page-actions { align-items: flex-start; gap: 24px; }
+.report-filters {
+  display: flex; flex-direction: column; align-items: stretch; gap: 8px;
+  width: min(760px, 100%);
+}
+.report-period-controls, .report-date-controls, .report-action-controls {
+  display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px;
+}
+.report-date-controls input {
+  min-width: 180px; flex: 1 1 200px; border: 1px solid #e7eaf1;
+  border-radius: 9px; padding: 11px 13px; background: #fff; color: #30394b;
+}
+.report-period-controls select {
+  border: 1px solid #e7eaf1; border-radius: 9px; padding: 11px 13px;
+  background: #fff; color: #30394b;
+}
+.report-action-controls { justify-content: flex-end; }
+@media (max-width: 900px) {
+  .report-page-actions { flex-direction: column; }
+  .report-filters { width: 100%; }
+  .report-period-controls, .report-date-controls, .report-action-controls { justify-content: flex-start; }
+}
